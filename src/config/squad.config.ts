@@ -18,7 +18,7 @@ export const SQUAD_INFO = {
   /** 本地存储命名空间前缀（多个班部署在同一域名子路径时防止缓存冲突） */
   storagePrefix: 'mars2_camp',
   /** 班标图片路径（默认使用 public/logo.svg，可替换为 public/logo.png） */
-  logoPath: '/logo.svg',
+  logoPath: '/logo.png',
 };
 
 /**
