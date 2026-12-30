@@ -7,16 +7,16 @@ import type { MonthlyPlan, ScheduleDay, SquadMember } from '../types';
  */
 export const SQUAD_INFO = {
   campName: '特种兵训练营',
-  unit: '示例连 · 示例排 · 示例班',
-  className: '先锋小队',
-  fullName: '行动拿下大结果',
-  instructor: '排教官',
-  commander: '主讲导师',
-  chiefCommander: '总督导',
-  /** 生成随机个人登录 KEY 时的前缀，例如 CAMP-7K4M9Q（建议改为你班简称大写字母） */
-  keyPrefix: 'CAMP',
+  unit: '上海连 · 嘉兴排 · 火星二班',
+  className: '火星二班',
+  fullName: '心怀远方勇于探索彼此同行突破边界',
+  instructor: '待定',
+  commander: '待定',
+  chiefCommander: '待定',
+  /** 生成随机个人登录 KEY 时的前缀，例如 MARS2-7K4M9Q（建议改为你班简称大写字母） */
+  keyPrefix: 'MARS2',
   /** 本地存储命名空间前缀（多个班部署在同一域名子路径时防止缓存冲突） */
-  storagePrefix: 'sf_camp',
+  storagePrefix: 'mars2_camp',
   /** 班标图片路径（默认使用 public/logo.svg，可替换为 public/logo.png） */
   logoPath: '/logo.svg',
 };
@@ -27,12 +27,16 @@ export const SQUAD_INFO = {
  * 并粘贴到 Supabase SQL Editor 执行初始化。
  */
 export const INITIAL_MEMBERS: SquadMember[] = [
-  { id: 'm_monitor', name: '班长（示例）', role: 'monitor', role_label: '班长', pin: 'CAMP-DEMO01', avatar_color: '#E5B44A', sort_order: 1 },
-  { id: 'm_deputy', name: '副班长（示例）', role: 'deputy', role_label: '副班长', pin: 'CAMP-DEMO02', avatar_color: '#D89648', sort_order: 2 },
-  { id: 'm_01', name: '战友一号', role: 'member', role_label: '特种兵', pin: 'CAMP-DEMO03', avatar_color: '#58D189', sort_order: 3 },
-  { id: 'm_02', name: '战友二号', role: 'member', role_label: '特种兵', pin: 'CAMP-DEMO04', avatar_color: '#67B8DE', sort_order: 4 },
-  { id: 'm_03', name: '战友三号', role: 'member', role_label: '特种兵', pin: 'CAMP-DEMO05', avatar_color: '#E3886B', sort_order: 5 },
-  { id: 'm_04', name: '战友四号', role: 'member', role_label: '特种兵', pin: 'CAMP-DEMO06', avatar_color: '#A78BFA', sort_order: 6 },
+  { id: 'm_monitor', name: '十二月争', role: 'monitor', role_label: '班长', pin: 'MARS2-DEMO01', avatar_color: '#E5B44A', sort_order: 1 },
+  { id: 'm_deputy', name: '坚持', role: 'deputy', role_label: '副班长', pin: 'MARS2-DEMO02', avatar_color: '#D89648', sort_order: 2 },
+  { id: 'm_01', name: '半糖不加冰', role: 'member', role_label: '特种兵', pin: 'MARS2-DEMO03', avatar_color: '#58D189', sort_order: 3 },
+  { id: 'm_02', name: '毛毛', role: 'member', role_label: '特种兵', pin: 'MARS2-DEMO04', avatar_color: '#67B8DE', sort_order: 4 },
+  { id: 'm_03', name: '邢佳琪', role: 'member', role_label: '特种兵', pin: 'MARS2-DEMO05', avatar_color: '#E3886B', sort_order: 5 },
+  { id: 'm_04', name: '阿须', role: 'member', role_label: '特种兵', pin: 'MARS2-DEMO06', avatar_color: '#A78BFA', sort_order: 6 },
+  { id: 'm_05', name: '浈浈', role: 'member', role_label: '特种兵', pin: 'MARS2-DEMO07', avatar_color: '#F472B6', sort_order: 7 },
+  { id: 'm_06', name: '觅宇', role: 'member', role_label: '特种兵', pin: 'MARS2-DEMO08', avatar_color: '#38BDF8', sort_order: 8 },
+  { id: 'm_07', name: 'Jerry', role: 'member', role_label: '特种兵', pin: 'MARS2-DEMO09', avatar_color: '#FBBF24', sort_order: 9 },
+  { id: 'm_08', name: '老白', role: 'member', role_label: '特种兵', pin: 'MARS2-DEMO10', avatar_color: '#94A3B8', sort_order: 10 },
 ];
 
 /**
@@ -42,7 +46,7 @@ export const INITIAL_MONTHLY_PLANS: MonthlyPlan[] = [
   {
     month_key: '2027-01',
     title: '一月',
-    subtitle: '示例月度作战计划：班长可在右上角「更新月度日程」一键粘贴 JSON 导入本班真实日程，全班云端秒级同步。',
+    subtitle: '火星二班月度作战计划：班长可在右上角「更新月度日程」一键粘贴 JSON 导入本班真实日程，全班云端秒级同步。',
     objective_title: '适应性训练（示例）',
     objective_tags: '建立节奏 | 培养习惯 | 跑通 > 质量 | 出勤 > 进度',
     weeks: [
@@ -89,5 +93,5 @@ export const DECLARATION_LINES: DeclarationLine[] = [
   { id: 3, text: '先跑通，再打磨；出勤大于进度，完成大于完美。', blanks: ['先跑通', '完成大于完美'] },
   { id: 4, text: '面对卡点不逃避，主动复盘、主动求助、主动给战友正向反馈。', blanks: ['主动复盘', '正向反馈'] },
   { id: 5, text: '用一年的刻意练习，换取看得见的真实复利与底气。', blanks: ['刻意练习', '真实复利'], emphasis: true },
-  { id: 6, text: '全班携手，一个都不掉队，用行动拿下大结果！', blanks: ['一个都不掉队', '行动拿下大结果'], emphasis: true },
+  
 ];
