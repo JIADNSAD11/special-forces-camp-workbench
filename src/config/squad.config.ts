@@ -7,10 +7,10 @@ import type { MonthlyPlan, ScheduleDay, SquadMember } from '../types';
  */
 export const SQUAD_INFO = {
   campName: '特种兵训练营',
-  unit: '上海连 · 嘉兴排 · 火星二班',
+  unit: '火星二班',
   className: '火星二班',
   fullName: '心怀远方勇于探索彼此同行突破边界',
-  instructor: '待定',
+  instructor: '金砖',
   commander: '待定',
   chiefCommander: '待定',
   /** 生成随机个人登录 KEY 时的前缀，例如 MARS2-7K4M9Q（建议改为你班简称大写字母） */
