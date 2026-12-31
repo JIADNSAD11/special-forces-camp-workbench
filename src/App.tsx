@@ -463,7 +463,7 @@ const Shell: React.FC = () => {
 
       {/* ===================== MAIN CONTENT ===================== */}
       <main
-        className={`flex-1 pb-28 lg:pb-10 ${
+        className={`flex-1 pb-44 lg:pb-10 ${
           layout === 'sidebar' ? 'lg:pl-64' : layout === 'rail' ? 'lg:pl-[76px]' : ''
         }`}
       >
@@ -491,12 +491,9 @@ const Shell: React.FC = () => {
 
       {/* ===================== MOBILE BOTTOM TAB BAR ===================== */}
       <nav
-        className={`lg:hidden grid fixed z-30 backdrop-blur-md ${
-          skin === 'bento'
-            ? 'bottom-3 inset-x-3 rounded-2xl px-1.5 py-2 shadow-xl border'
-            : 'bottom-0 inset-x-0 border-t px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]'
-        }`}
+        className="lg:hidden grid fixed z-30 inset-x-2 rounded-2xl px-1 py-1.5 shadow-xl border backdrop-blur-md"
         style={{
+          bottom: 'calc(58px + env(safe-area-inset-bottom, 0px))',
           ...(skin === 'bento'
             ? { background: '#112A22', borderColor: 'rgba(229,180,74,0.28)' }
             : { background: 'var(--bg-glass)', borderColor: 'var(--border-subtle)' }),
