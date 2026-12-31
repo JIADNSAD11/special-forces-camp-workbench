@@ -10,7 +10,9 @@ import {
   KeyRound,
   Link2,
   Megaphone,
+  Pencil,
   RefreshCw,
+  RotateCcw,
   ShieldCheck,
   Square,
 } from 'lucide-react';
@@ -47,6 +49,8 @@ export const MonitorView: React.FC = () => {
   const [showRoster, setShowRoster] = useState<boolean>(true);
   const [showKeys, setShowKeys] = useState<boolean>(false);
   const [showScripts, setShowScripts] = useState<boolean>(false);
+  const [editingScript, setEditingScript] = useState<string>('');
+  const [scriptDraft, setScriptDraft] = useState<Record<string, string>>({});
 
   const loadKeys = async () => {
     if (!isCadre) return;
@@ -201,7 +205,8 @@ export const MonitorView: React.FC = () => {
     },
   ];
 
-  const copyTpl = async (id: string, text: string) => {
+  const copyTpl = async (id: string, fallback: string) => {
+    const text = scriptDraft[id] ?? fallback;
     await navigator.clipboard.writeText(text);
     setCopiedId(id);
     setTimeout(() => setCopiedId(''), 2200);
@@ -417,24 +422,66 @@ export const MonitorView: React.FC = () => {
 
         {showScripts && (
           <div className="mt-3 space-y-2.5">
-            {templates.map((tpl) => (
-              <div key={tpl.id} className="rounded-xl p-3 border" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface-3)' }}>
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[11px] font-extrabold">{tpl.title}</span>
-                  <button
-                    onClick={() => copyTpl(tpl.id, tpl.body)}
-                    className="text-[11px] font-bold flex items-center gap-1"
-                    style={{ color: copiedId === tpl.id ? 'var(--plus)' : 'var(--gold-hi)' }}
-                  >
-                    {copiedId === tpl.id ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                    {copiedId === tpl.id ? '已复制' : '复制'}
-                  </button>
+            {templates.map((tpl) => {
+              const editing = editingScript === tpl.id;
+              const body = scriptDraft[tpl.id] ?? tpl.body;
+              return (
+                <div key={tpl.id} className="rounded-xl p-3 border" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface-3)' }}>
+                  <div className="flex items-center justify-between mb-1.5 gap-2">
+                    <span className="text-[11px] font-extrabold">{tpl.title}</span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        onClick={() => {
+                          if (editing) {
+                            setEditingScript('');
+                          } else {
+                            setScriptDraft((p) => (p[tpl.id] ? p : { ...p, [tpl.id]: tpl.body }));
+                            setEditingScript(tpl.id);
+                          }
+                        }}
+                        className="text-[11px] font-bold flex items-center gap-1"
+                        style={{ color: editing ? 'var(--plus)' : 'var(--text-muted)' }}
+                      >
+                        {editing ? <Check className="w-3 h-3" /> : <Pencil className="w-3 h-3" />}
+                        {editing ? '完成' : '修改'}
+                      </button>
+                      {editing && scriptDraft[tpl.id] && (
+                        <button
+                          onClick={() => setScriptDraft((p) => { const n = { ...p }; delete n[tpl.id]; return n; })}
+                          className="text-[10px] font-bold flex items-center gap-1"
+                          style={{ color: 'var(--text-muted)' }}
+                          title="恢复默认话术"
+                        >
+                          <RotateCcw className="w-3 h-3" />
+                          还原
+                        </button>
+                      )}
+                      <button
+                        onClick={() => copyTpl(tpl.id, tpl.body)}
+                        className="text-[11px] font-bold flex items-center gap-1"
+                        style={{ color: copiedId === tpl.id ? 'var(--plus)' : 'var(--gold-hi)' }}
+                      >
+                        {copiedId === tpl.id ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                        {copiedId === tpl.id ? '已复制' : '复制'}
+                      </button>
+                    </div>
+                  </div>
+                  {editing ? (
+                    <textarea
+                      rows={6}
+                      value={body}
+                      onChange={(e) => setScriptDraft((p) => ({ ...p, [tpl.id]: e.target.value }))}
+                      className="w-full rounded-lg p-2 text-[11px] leading-relaxed outline-none font-sans resize-y"
+                      style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
+                    />
+                  ) : (
+                    <pre className="text-[11px] leading-relaxed whitespace-pre-wrap font-sans m-0" style={{ color: 'var(--text-secondary)' }}>
+                      {body}
+                    </pre>
+                  )}
                 </div>
-                <pre className="text-[11px] leading-relaxed whitespace-pre-wrap font-sans m-0" style={{ color: 'var(--text-secondary)' }}>
-                  {tpl.body}
-                </pre>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
