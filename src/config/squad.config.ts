@@ -70,11 +70,11 @@ export const INITIAL_SCHEDULE_DAYS: ScheduleDay[] = [
 ];
 
 export const DECLARATION_INTRO = {
-  title: '自证预言 · 晨读与背诵模块（示例模板）',
+  title: '铁打的特种兵 · 晨读与背诵模块',
   en: 'Self-fulfilling prophecy',
   summary: '人会不自觉地按自己深信的信念去行动，最终让信念变成现实。',
-  core: '你相信什么，就能成就什么！',
-  note: '请在本文件 src/config/squad.config.ts 的 DECLARATION_LINES 中替换为你所在训练营或班级的正式宣言文本。',
+  core: '我坚信，当我做到这一切，我将不可阻挡！',
+  note: '每天晨读一遍，睡前默背一遍。说出口的，才是你的。',
 };
 
 export interface DeclarationLine {
@@ -85,13 +85,22 @@ export interface DeclarationLine {
 }
 
 /**
- * 示例宣言文本（已剥离营内内部文案，各班可在此处自由替换为自己的班训或宣言）
+ * 火星二班 · 铁打的特种兵宣言
  */
 export const DECLARATION_LINES: DeclarationLine[] = [
-  { id: 1, text: '从今天起，我决定重新掌控自己的注意力与时间节奏。', blanks: ['注意力', '时间节奏'] },
-  { id: 2, text: '把复杂的事情简单做，把简单的事情重复做，把重复的事情用心做。', blanks: ['简单做', '重复做', '用心做'], emphasis: true },
-  { id: 3, text: '先跑通，再打磨；出勤大于进度，完成大于完美。', blanks: ['先跑通', '完成大于完美'] },
-  { id: 4, text: '面对卡点不逃避，主动复盘、主动求助、主动给战友正向反馈。', blanks: ['主动复盘', '正向反馈'] },
-  { id: 5, text: '用一年的刻意练习，换取看得见的真实复利与底气。', blanks: ['刻意练习', '真实复利'], emphasis: true },
-  
+  { id: 1, text: '从今天起，我决定——重新规划我的未来！', blanks: ['重新规划'], emphasis: true },
+  { id: 2, text: '从今天起，我选择——精心塑造我的价值！', blanks: ['精心塑造'], emphasis: true },
+  { id: 3, text: '从今天起，我必须——高度珍惜我的时间！', blanks: ['高度珍惜'], emphasis: true },
+  { id: 4, text: '因为，我要疯狂掠夺一切美好的东西：能力、事业、财富、声誉、健康、胆识、认知、爱情。', blanks: ['疯狂掠夺', '能力'] },
+  { id: 5, text: '我毫不避讳我的野心，我就是要赢！', blanks: ['野心', '要赢'], emphasis: true },
+  { id: 6, text: '我知道这一切不会从天而降，所以在未来的一年里，我将不断学习，持续精进，不惜一切代价投资自己。', blanks: ['不断学习', '投资自己'] },
+  { id: 7, text: '用一年的艰苦训练，换十年的勇往无前！', blanks: ['艰苦训练', '勇往无前'], emphasis: true },
+  { id: 8, text: '我坚信，当我做到这一切，我将不可阻挡！', blanks: ['不可阻挡'], emphasis: true },
+  { id: 9, text: '在这个过程中，我庄重承诺：', blanks: ['庄重承诺'] },
+  { id: 10, text: '没有谁的言语，可以让我动摇。', blanks: ['言语', '动摇'] },
+  { id: 11, text: '没有哪种情绪，可以困住我心。', blanks: ['情绪', '困住我心'] },
+  { id: 12, text: '没有什么关系，可以替我做主。', blanks: ['关系', '替我做主'] },
+  { id: 13, text: '没有什么困难，可以把我打倒。', blanks: ['困难', '打倒'] },
+  { id: 14, text: '过去的我，谢谢你，再见！', blanks: ['再见'] },
+  { id: 15, text: '从今天起，我将成为一名，铁打的特种兵！', blanks: ['铁打的特种兵'], emphasis: true },
 ];
