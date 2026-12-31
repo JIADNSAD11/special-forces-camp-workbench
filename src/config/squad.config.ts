@@ -40,35 +40,65 @@ export const INITIAL_MEMBERS: SquadMember[] = [
 ];
 
 /**
- * 示例月度计划（正式使用时，班长可直接在网页端「作战月历 → 更新月度日程」一键导入官方 JSON）
+ * 一月作战计划（按官方课表录入）
  */
 export const INITIAL_MONTHLY_PLANS: MonthlyPlan[] = [
   {
     month_key: '2027-01',
     title: '一月',
-    subtitle: '火星二班月度作战计划：班委在右上角「更新日程 → 批量导入课表」把课表一行一天贴进去，全班云端秒级同步。',
-    objective_title: '适应性训练（示例）',
+    subtitle: '火星二班一月作战计划：适应性训练，建立节奏、培养习惯，跑通大于质量、出勤大于进度。',
+    objective_title: '适应性训练',
     objective_tags: '建立节奏 | 培养习惯 | 跑通 > 质量 | 出勤 > 进度',
     weeks: [
-      { code: 'W01', name: '启动', range: '01.04 - 01.10', desc: '建立每日打卡节律 · 跑通 SOP 闭环' },
-      { code: 'W02', name: '深入', range: '01.11 - 01.17', desc: '在「更新日程」里贴入后续周次的课表' },
+      { code: 'W00', name: '启动', range: '12.28 - 01.03', desc: '适应性过渡 · 训练营逐渐导入' },
+      { code: 'W01', name: '适应', range: '01.04 - 01.10', desc: '信息输入 · 逐渐培养习惯' },
+      { code: 'W02', name: '深入', range: '01.11 - 01.17', desc: '逐渐加码 · 增加新内容' },
+      { code: 'W03', name: '强化', range: '01.18 - 01.24', desc: '强化训练 · 将方法稳固并内化' },
+      { code: 'W04', name: '应用', range: '01.25 - 01.31', desc: '为我所用 · 讲知识与模型融入' },
     ],
   },
 ];
 
 /**
- * 示例 7 天日程（涵盖全部任务类型，供开箱体验与 JSON 导入格式参考）
+ * 一月课表（2026-12-28 ～ 2027-01-31），按官方课表逐日录入
  */
 export const INITIAL_SCHEDULE_DAYS: ScheduleDay[] = [
-  { date_key: '2027-01-04', month_key: '2027-01', week_code: 'W01', weekday: '周一', type: '休整', title: '小队破冰启动', topic: '自我介绍与目标立项', detail: '熟悉全班战友与作战台使用方式，写下本月核心目标', time_range: '20:00 - 21:00', homework: '特种兵日记', reviewer: '班长点评', special_tag: 'OPEN DAY', is_big_class: false },
-  { date_key: '2027-01-05', month_key: '2027-01', week_code: 'W01', weekday: '周二', type: '直播', title: '主讲直播课', topic: '刻意练习与方法论', detail: '学习核心模型：正确模型 × 极致重复 × 及时反馈', time_range: '20:00 - 22:00', homework: '特种兵日记', reviewer: '教官点评', special_tag: '', is_big_class: false },
-  { date_key: '2027-01-06', month_key: '2027-01', week_code: 'W01', weekday: '周三', type: '阅读', title: '把书读薄', topic: '本月精选共读书籍', detail: '提炼本周核心议题与 1 条可直接落地的行动点', time_range: '20:00 - 21:00', homework: '读书笔记', reviewer: '教官点评', special_tag: '', is_big_class: false },
-  { date_key: '2027-01-07', month_key: '2027-01', week_code: 'W01', weekday: '周四', type: '模型', title: '思维模型训练', topic: '结构化拆解实战', detail: '结合自身真实场景套用当周思维模型输出分析', time_range: '20:00 - 21:00', homework: '模型作业', reviewer: '教官点评', special_tag: '', is_big_class: false },
-  { date_key: '2027-01-08', month_key: '2027-01', week_code: 'W01', weekday: '周五', type: '表达', title: '表达训练', topic: '3 分钟结构化主题演讲', detail: '聚焦逻辑、语速、重音与眼神交流，面对镜头输出', time_range: '20:00 - 21:00', homework: '脱稿背诵 / 录屏', reviewer: '班长点评', special_tag: '', is_big_class: false },
-  { date_key: '2027-01-09', month_key: '2027-01', week_code: 'W01', weekday: '周六', type: '写作', title: '月度大课作业（示例）', topic: '年度行动规划与复盘', detail: '基于当月所学模型输出深度长文交付（标记为大课高压日示例）', time_range: '20:00 - 21:00', homework: '大课作业', reviewer: '教官点评', special_tag: '大课红线 -10', is_big_class: true },
-  { date_key: '2027-01-10', month_key: '2027-01', week_code: 'W01', weekday: '周日', type: '直播', title: '周度直播 PK', topic: '主题演讲与复盘', detail: '班级推选代表参加排内/全营 PK，全班互相点赞复盘', time_range: '20:00 - 22:00', homework: '特种兵日记', reviewer: '教官点评', special_tag: 'WEEK PK', is_big_class: false },
+  { date_key: '2026-12-28', month_key: '2026-12', week_code: 'W00', weekday: '周一', type: '休整', title: '特种兵小队破冰', topic: '自我介绍', detail: '聆听、暴露脆弱、赞美', time_range: '20:00-21:00', homework: '特种兵日记', reviewer: '教官点评', special_tag: 'OPEN DAY', is_big_class: false },
+  { date_key: '2026-12-29', month_key: '2026-12', week_code: 'W00', weekday: '周二', type: '直播', title: '老强直播讲解', topic: '吸引力法则', detail: '《特种兵宣言》+ 一月训练日程表发布', time_range: '20:00-21:00', homework: '特种兵日记', reviewer: '教官点评', special_tag: '', is_big_class: false },
+  { date_key: '2026-12-30', month_key: '2026-12', week_code: 'W00', weekday: '周三', type: '表达', title: '表达训练', topic: '《特种兵宣言》', detail: '感受文字的力量', time_range: '20:00-21:00', homework: '脱稿背诵', reviewer: '班长点评', special_tag: '', is_big_class: false },
+  { date_key: '2026-12-31', month_key: '2026-12', week_code: 'W00', weekday: '周四', type: '表达', title: '表达训练', topic: '《特种兵宣言》', detail: '语速、选词、重音、情绪与肢体', time_range: '20:00-21:00', homework: '视频录制', reviewer: '班长点评', special_tag: '', is_big_class: false },
+  { date_key: '2027-01-01', month_key: '2027-01', week_code: 'W00', weekday: '周五', type: '假期', title: '元旦·Day01', topic: '过程资产记录', detail: '我想对一年后的自己说的话，时长 1-3min', time_range: '', homework: '视频录制', reviewer: '只提交不点评', special_tag: 'REST DAY', is_big_class: false },
+  { date_key: '2027-01-02', month_key: '2027-01', week_code: 'W00', weekday: '周六', type: '假期', title: '深度思考', topic: '过程资产记录', detail: '2035 年，我会成为一个什么样的人，拥有什么样的生活和事业？', time_range: '', homework: '人生规划', reviewer: '只提交不点评', special_tag: 'REST DAY', is_big_class: false },
+  { date_key: '2027-01-03', month_key: '2027-01', week_code: 'W00', weekday: '周日', type: '假期', title: '元旦·Day03', topic: '写作训练', detail: '身份、价值、记忆点', time_range: '', homework: '500字《自我介绍》', reviewer: '只提交不点评', special_tag: 'REST DAY', is_big_class: false },
+  { date_key: '2027-01-04', month_key: '2027-01', week_code: 'W01', weekday: '周一', type: '直播', title: '老强直播讲解', topic: '本周重点', detail: '创意练习 + 课题分离 + 阅读习惯 + 写作训练 + 表达训练学习', time_range: '20:00-22:00', homework: '特种兵日记', reviewer: '教官点评', special_tag: '', is_big_class: false },
+  { date_key: '2027-01-05', month_key: '2027-01', week_code: 'W01', weekday: '周二', type: '阅读', title: '把书读薄', topic: '《被讨厌的勇气》', detail: '这本书的关键议题是什么？', time_range: '20:00-21:00', homework: '读书笔记', reviewer: '教官点评', special_tag: '', is_big_class: false },
+  { date_key: '2027-01-06', month_key: '2027-01', week_code: 'W01', weekday: '周三', type: '模型', title: '模型训练', topic: '课题分离', detail: '模型关键认知强化', time_range: '20:00-21:00', homework: '课题练习', reviewer: '教官点评', special_tag: '', is_big_class: false },
+  { date_key: '2027-01-07', month_key: '2027-01', week_code: 'W01', weekday: '周四', type: '写作', title: '写作训练', topic: '自我介绍', detail: '仿写与输出', time_range: '20:00-21:00', homework: '《自我介绍》文字版', reviewer: '班长点评', special_tag: '', is_big_class: false },
+  { date_key: '2027-01-08', month_key: '2027-01', week_code: 'W01', weekday: '周五', type: '表达', title: '表达训练', topic: '自我介绍', detail: '结构、逻辑、语速、语调、重音、情绪与肢体', time_range: '20:00-21:00', homework: '特种兵日记', reviewer: '班长点评', special_tag: '', is_big_class: false },
+  { date_key: '2027-01-09', month_key: '2027-01', week_code: 'W01', weekday: '周六', type: '录制', title: '内容输出', topic: '自我介绍视频录制', detail: '习惯面对镜头，每排推选 1 名特种兵参赛', time_range: '', homework: '视频录制', reviewer: '班长点评', special_tag: '', is_big_class: false },
+  { date_key: '2027-01-10', month_key: '2027-01', week_code: 'W01', weekday: '周日', type: '直播', title: '直播PK', topic: '自我介绍演讲', detail: '两轮 PK：5 晋 3、3 晋 1', time_range: '20:00-23:00', homework: '特种兵日记', reviewer: '班长点评', special_tag: '', is_big_class: false },
+  { date_key: '2027-01-11', month_key: '2027-01', week_code: 'W02', weekday: '周一', type: '直播', title: '老强直播讲解', topic: 'NLP模型', detail: '人生规范本', time_range: '20:00-21:00', homework: '特种兵日记', reviewer: '教官点评', special_tag: '', is_big_class: false },
+  { date_key: '2027-01-12', month_key: '2027-01', week_code: 'W02', weekday: '周二', type: '阅读', title: '把书读薄', topic: '《被讨厌的勇气》', detail: '这本书的核心观点有哪些？', time_range: '20:00-21:00', homework: '读书笔记', reviewer: '教官点评', special_tag: '', is_big_class: false },
+  { date_key: '2027-01-13', month_key: '2027-01', week_code: 'W02', weekday: '周三', type: '模型', title: '模型训练', topic: 'NLP模型', detail: '构建属于自己的个人 NLP 模型', time_range: '20:00-21:00', homework: 'NLP模型规划', reviewer: '教官点评', special_tag: '', is_big_class: false },
+  { date_key: '2027-01-14', month_key: '2027-01', week_code: 'W02', weekday: '周四', type: '写作', title: '写作训练', topic: '天生我才必有用', detail: '以 NLP 模型为基础，撰写以《天生我才必有用》为主题的演讲稿', time_range: '20:00-21:00', homework: '演讲稿文稿', reviewer: '教官点评', special_tag: '', is_big_class: false },
+  { date_key: '2027-01-15', month_key: '2027-01', week_code: 'W02', weekday: '周五', type: '表达', title: '表达训练', topic: '天生我才必有用', detail: '以《天生我才必有用》为主题发表演讲', time_range: '20:00-21:00', homework: '特种兵日记', reviewer: '教官点评', special_tag: '', is_big_class: false },
+  { date_key: '2027-01-16', month_key: '2027-01', week_code: 'W02', weekday: '周六', type: '录制', title: '内容输出', topic: '《天生我才必有用》视频录制', detail: '面对镜头强化训练，每排推选 1 名特种兵参赛', time_range: '', homework: '视频录制', reviewer: '老强点评', special_tag: '', is_big_class: false },
+  { date_key: '2027-01-17', month_key: '2027-01', week_code: 'W02', weekday: '周日', type: '直播', title: '直播PK', topic: '主题演讲即兴演讲', detail: '两轮 PK：5 晋 3、3 晋 1', time_range: '20:00-23:00', homework: '特种兵日记', reviewer: '班长点评', special_tag: '', is_big_class: false },
+  { date_key: '2027-01-18', month_key: '2027-01', week_code: 'W03', weekday: '周一', type: '直播', title: '老强直播讲解', topic: '课题分离模型', detail: '让内核变得强大、不受外界干扰的基础方法', time_range: '20:00-22:00', homework: '特种兵日记', reviewer: '教官点评', special_tag: '', is_big_class: false },
+  { date_key: '2027-01-19', month_key: '2027-01', week_code: 'W03', weekday: '周二', type: '阅读', title: '把书读薄', topic: '《被讨厌的勇气》', detail: '这本书对我有哪些价值？我如何应用？', time_range: '20:00-21:00', homework: '读书笔记', reviewer: '教官点评', special_tag: '', is_big_class: false },
+  { date_key: '2027-01-20', month_key: '2027-01', week_code: 'W03', weekday: '周三', type: '模型', title: '模型训练', topic: '熟悉课题分离', detail: '根据常见人际困扰清单，进行课题分离训练', time_range: '20:00-21:00', homework: '课题练习', reviewer: '教官点评', special_tag: '', is_big_class: false },
+  { date_key: '2027-01-21', month_key: '2027-01', week_code: 'W03', weekday: '周四', type: '模型', title: '模型实战训练', topic: '课题分离强化', detail: '由班长基于人际问题困扰题库向队员发起提问，根据回答给予反馈', time_range: '20:00-21:00', homework: '点评', reviewer: '班长点评', special_tag: '', is_big_class: false },
+  { date_key: '2027-01-22', month_key: '2027-01', week_code: 'W03', weekday: '周五', type: '表达', title: '表达训练', topic: '内心创伤觉察与课题分离', detail: '每人进行自我觉察，对过往创伤进行描述和分析，采用课题分离进行自我疗愈', time_range: '20:00-21:00', homework: '特种兵日记', reviewer: '教官点评', special_tag: '', is_big_class: false },
+  { date_key: '2027-01-23', month_key: '2027-01', week_code: 'W03', weekday: '周六', type: '表达', title: '表达训练', topic: '交叉训练与验证', detail: '班长主持，随机指定 2 人对话，就实际人际困扰展开课题分离对话', time_range: '20:00-21:00', homework: '点评', reviewer: '班长点评', special_tag: '', is_big_class: false },
+  { date_key: '2027-01-24', month_key: '2027-01', week_code: 'W03', weekday: '周日', type: '直播', title: '直播PK', topic: '课题分离大考验', detail: '由老强抛出各种人际关系问题，参赛者按课题分离模型进行分析', time_range: '20:00-23:00', homework: '特种兵日记', reviewer: '老强点评', special_tag: '', is_big_class: false },
+  { date_key: '2027-01-25', month_key: '2027-01', week_code: 'W04', weekday: '周一', type: '写作', title: '大课作业', topic: '2027：让改变发生', detail: '基于一月训练内容，解决人际关系困扰、强化内核，对自身状态、未来有明确目标和路径，对 2027 进行规划', time_range: '20:00-21:00', homework: '大课作业', reviewer: '教官点评', special_tag: '', is_big_class: true },
+  { date_key: '2027-01-26', month_key: '2027-01', week_code: 'W04', weekday: '周二', type: '写作', title: '大课作业', topic: '2027：让改变发生', detail: '基于一月训练内容，解决人际关系困扰、强化内核，明确目标和路径，对 2027 进行规划', time_range: '20:00-21:00', homework: '大课作业', reviewer: '教官点评', special_tag: '', is_big_class: true },
+  { date_key: '2027-01-27', month_key: '2027-01', week_code: 'W04', weekday: '周三', type: '表达', title: '表达训练', topic: '《我的2027》演讲排练', detail: '以班为单位进行内部 PK，每排推荐 2 人参加排内 PK', time_range: '20:00-21:00', homework: '点评', reviewer: '班长点评', special_tag: '', is_big_class: false },
+  { date_key: '2027-01-28', month_key: '2027-01', week_code: 'W04', weekday: '周四', type: '表达', title: '表达训练', topic: '《我的2027》脱稿演讲', detail: '以班为单位进行内部 PK，每排推荐 2 人参加排内 PK', time_range: '20:00-22:00', homework: '点评', reviewer: '班长点评', special_tag: '', is_big_class: false },
+  { date_key: '2027-01-29', month_key: '2027-01', week_code: 'W04', weekday: '周五', type: '表达', title: '表达训练', topic: '《我的2027》脱稿演讲', detail: '以班为单位进行内部 PK，每排推荐 2 人参加排内 PK', time_range: '20:00-21:00', homework: '点评', reviewer: '教官点评', special_tag: '', is_big_class: false },
+  { date_key: '2027-01-30', month_key: '2027-01', week_code: 'W04', weekday: '周六', type: '表达', title: '表达训练', topic: '《我的2027》脱稿演讲', detail: '以排为单位进行内部 PK，每排推荐 1 人参加月度 PK', time_range: '20:00-22:00', homework: '2027年度规划', reviewer: '教官点评', special_tag: '', is_big_class: false },
+  { date_key: '2027-01-31', month_key: '2027-01', week_code: 'W04', weekday: '周日', type: '直播', title: '老强直播', topic: '特种兵训练月度PK', detail: '脱稿演讲 + 月度复盘 + 新年福利', time_range: '20:00-22:00', homework: '点评', reviewer: '教官点评', special_tag: '', is_big_class: false },
 ];
-
 export const DECLARATION_INTRO = {
   title: '铁打的特种兵 · 晨读与背诵模块',
   en: 'Self-fulfilling prophecy',
