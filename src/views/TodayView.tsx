@@ -59,7 +59,7 @@ export const TodayView: React.FC = () => {
   const doneCount = steps.filter((s) => Boolean(myCheckin?.[s.key])).length;
   const allDone = doneCount === steps.length;
   const typeMeta = dayPlan ? SCHEDULE_TYPE_META[dayPlan.type] : null;
-  const taskTitle = dayPlan ? `${dayPlan.title} · ${dayPlan.topic}` : '自主精进 · 刻意练习';
+  const taskTitle = dayPlan ? `${dayPlan.title} · ${dayPlan.topic}` : '今天没有课 · 自主练习';
 
   const toggle = (field: 'attended' | 'input_done' | 'homework_done' | 'feedback_done') => {
     if (!currentMember || !myCheckin) return;
@@ -139,8 +139,8 @@ export const TodayView: React.FC = () => {
               ● {dayPlan?.type}
             </span>
           ) : (
-            <span className="px-2 py-0.5 rounded-md text-[11px] font-bold" style={{ background: 'var(--gold-bg)', color: 'var(--gold-hi)' }}>
-              自主特训日
+            <span className="px-2 py-0.5 rounded-md text-[11px] font-bold" style={{ background: 'var(--bg-surface-3)', color: 'var(--text-muted)' }}>
+              今天没排课
             </span>
           )}
           <span className="text-[11px] font-bold flex items-center gap-1" style={{ color: 'var(--hero-sub)' }}>
@@ -151,7 +151,7 @@ export const TodayView: React.FC = () => {
 
         <h2 className="text-lg sm:text-xl font-black leading-snug font-skin-heading">{taskTitle}</h2>
         <p className="text-xs mt-1.5 leading-relaxed line-clamp-3" style={{ color: 'var(--hero-sub)' }}>
-          {dayPlan?.detail || '今天没有排课，就做自主刻意练习：选一个模型，套一件真实的事，做 45 分钟。'}
+          {dayPlan?.detail || '课表上今天没有课。做 25 分钟刻意练习保持节奏就行，有课的日子这里会自动显示科目和作业。'}
         </p>
         {dayPlan?.homework && (
           <div className="mt-2.5 text-[11px] font-bold rounded-lg px-2.5 py-1.5 inline-block" style={{ background: 'rgba(0,0,0,0.18)', color: 'var(--hero-sub)' }}>
