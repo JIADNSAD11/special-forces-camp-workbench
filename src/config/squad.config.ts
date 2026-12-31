@@ -46,12 +46,12 @@ export const INITIAL_MONTHLY_PLANS: MonthlyPlan[] = [
   {
     month_key: '2027-01',
     title: '一月',
-    subtitle: '火星二班月度作战计划：班长可在右上角「更新月度日程」一键粘贴 JSON 导入本班真实日程，全班云端秒级同步。',
+    subtitle: '火星二班月度作战计划：班委在右上角「更新日程 → 批量导入课表」把课表一行一天贴进去，全班云端秒级同步。',
     objective_title: '适应性训练（示例）',
     objective_tags: '建立节奏 | 培养习惯 | 跑通 > 质量 | 出勤 > 进度',
     weeks: [
       { code: 'W01', name: '启动', range: '01.04 - 01.10', desc: '建立每日打卡节律 · 跑通 SOP 闭环' },
-      { code: 'W02', name: '深入', range: '01.11 - 01.17', desc: '在「更新月度日程」中自由导入后续周次' },
+      { code: 'W02', name: '深入', range: '01.11 - 01.17', desc: '在「更新日程」里贴入后续周次的课表' },
     ],
   },
 ];
