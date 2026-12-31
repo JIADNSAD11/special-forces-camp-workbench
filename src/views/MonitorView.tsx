@@ -3,12 +3,12 @@ import {
   AlertTriangle,
   Check,
   CheckSquare,
+  ChevronDown,
   Copy,
   Eye,
   EyeOff,
   KeyRound,
   Link2,
-  Lock,
   Megaphone,
   RefreshCw,
   ShieldCheck,
@@ -18,6 +18,10 @@ import { generateRandomAccessKey, useCamp } from '../lib/store';
 import { SQUAD_INFO } from '../data/campData';
 import { MemberAvatar } from '../components/MemberAvatar';
 
+/**
+ * 班级页 · 只回答一个问题：今天谁还没做
+ * 明细、代勾、密钥、话术都在下面，不挡在开头
+ */
 export const MonitorView: React.FC = () => {
   const {
     members,
@@ -40,96 +44,86 @@ export const MonitorView: React.FC = () => {
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
   const [resettingId, setResettingId] = useState<string>('');
   const [keyNotice, setKeyNotice] = useState<string>('');
+  const [showRoster, setShowRoster] = useState<boolean>(true);
+  const [showKeys, setShowKeys] = useState<boolean>(false);
+  const [showScripts, setShowScripts] = useState<boolean>(false);
 
   const loadKeys = async () => {
     if (!isCadre) return;
     setLoadingKeys(true);
     try {
       const res = await listAllMemberKeys();
-      if (res.ok) {
-        setMemberKeys(res.keys);
-      } else if (res.error) {
-        setKeyNotice(res.error);
-      }
+      if (res.ok) setMemberKeys(res.keys);
+      else if (res.error) setKeyNotice(res.error);
     } finally {
       setLoadingKeys(false);
     }
   };
 
   useEffect(() => {
-    if (isCadre) {
-      loadKeys();
-    }
+    if (isCadre) loadKeys();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isCadre, cloudStatus, members.length]);
 
-  const getCleanBaseUrl = () => {
+  const cleanBaseUrl = () => {
     const u = new URL(window.location.href);
     u.searchParams.delete('key');
     return u.toString();
   };
-
-  const buildMemberMagicUrl = (key: string) => {
+  const magicUrl = (key: string) => {
     const u = new URL(window.location.href);
     u.searchParams.set('key', key);
     return u.toString();
   };
 
-  const handleCopyMemberInvite = async (memberId: string, name: string) => {
+  const copyMemberInvite = async (memberId: string, name: string) => {
     const k = memberKeys[memberId];
     if (!k) return;
-    const baseUrl = getCleanBaseUrl();
-    const magicUrl = buildMemberMagicUrl(k);
     const text = [
-      `【${SQUAD_INFO.unit} · ${SQUAD_INFO.className}】你的专属作战台登录密钥来啦 🔑`,
+      `【${SQUAD_INFO.unit} · ${SQUAD_INFO.className}】你的专属作战台登录密钥 🔑`,
       `战友：${name}`,
       `专属 KEY：${k}`,
-      `方式一（点开自动登录）：${magicUrl}`,
-      `方式二（打开网址输入 KEY）：${baseUrl}`,
-      `💡 首次登录后本机自动记住身份，进入后可自定义头像/昵称/个人 KEY（切勿外传给他人哦～）`,
+      `点开自动登录：${magicUrl(k)}`,
+      `也可以打开 ${cleanBaseUrl()} 手动输入 KEY`,
     ].join('\n');
     await navigator.clipboard.writeText(text);
     setCopiedId(`dm_${memberId}`);
-    setKeyNotice(`已复制「${name}」的私发登录话术，直接粘贴到微信私聊发送即可！`);
+    setKeyNotice(`已复制「${name}」的私发话术`);
     setTimeout(() => setCopiedId(''), 2200);
   };
 
-  const handleCopyMemberLink = async (memberId: string, name: string) => {
+  const copyMemberLink = async (memberId: string) => {
     const k = memberKeys[memberId];
     if (!k) return;
-    await navigator.clipboard.writeText(buildMemberMagicUrl(k));
+    await navigator.clipboard.writeText(magicUrl(k));
     setCopiedId(`link_${memberId}`);
-    setKeyNotice(`已复制「${name}」的一键直登链接！`);
+    setKeyNotice('已复制一键直登链接');
     setTimeout(() => setCopiedId(''), 2200);
   };
 
-  const handleCopyAllKeys = async () => {
-    const baseUrl = getCleanBaseUrl();
+  const copyAllKeys = async () => {
     const lines = [
-      `【${SQUAD_INFO.unit} · ${SQUAD_INFO.className}】全班 ${members.length} 人专属登录 KEY 汇总表（仅班委留存）`,
-      `登录网址：${baseUrl}`,
+      `【${SQUAD_INFO.className}】全班 ${members.length} 人登录 KEY（仅班委留存）`,
+      `网址：${cleanBaseUrl()}`,
       '',
-      ...members.map((m, idx) => `${idx + 1}. ${m.name}（${m.role_label}）：${memberKeys[m.id] || '未分配'}`),
+      ...members.map((m, i) => `${i + 1}. ${m.name}（${m.role_label}）：${memberKeys[m.id] || '未分配'}`),
     ];
     await navigator.clipboard.writeText(lines.join('\n'));
     setCopiedId('all_keys');
-    setKeyNotice(`已复制全班 ${members.length} 人 KEY 汇总表！`);
+    setKeyNotice(`已复制 ${members.length} 人 KEY 表`);
     setTimeout(() => setCopiedId(''), 2200);
   };
 
-  const handleResetKey = async (memberId: string, name: string) => {
-    if (!window.confirm(`确认重置「${name}」的专属 KEY？\n重置后 Ta 之前的旧 KEY 和旧设备登录态将立即失效。`)) {
-      return;
-    }
+  const resetKey = async (memberId: string, name: string) => {
+    if (!window.confirm(`确认重置「${name}」的 KEY？旧 KEY 立即失效。`)) return;
     setResettingId(memberId);
-    setKeyNotice('');
     try {
       const fresh = generateRandomAccessKey();
       const res = await updateMemberKey(memberId, fresh);
       if (res.ok && res.accessKey) {
         setMemberKeys((prev) => ({ ...prev, [memberId]: res.accessKey! }));
         setRevealedIds((prev) => ({ ...prev, [memberId]: true }));
-        setKeyNotice(`已为「${name}」重置新 KEY：${res.accessKey}（旧 KEY 已失效）`);
+        setKeyNotice(`已为「${name}」重置：${res.accessKey}`);
       } else {
         setKeyNotice(res.error || '重置失败');
       }
@@ -143,466 +137,306 @@ export const MonitorView: React.FC = () => {
     [scheduleDays, selectedDate]
   );
 
-  const radarRows = useMemo(() => {
-    return members.map((m) => {
-      const ck = getCheckin(m.id, selectedDate);
-      const totalAttend = checkins.filter((c) => c.member_id === m.id && c.attended).length;
-      const risk = !ck.attended || !ck.homework_done;
-      return { member: m, ck, totalAttend, risk };
-    });
-  }, [members, selectedDate, getCheckin, checkins]);
+  const rows = useMemo(
+    () =>
+      members.map((m) => {
+        const ck = getCheckin(m.id, selectedDate);
+        const totalAttend = checkins.filter((c) => c.member_id === m.id && c.attended).length;
+        return { member: m, ck, totalAttend };
+      }),
+    [members, selectedDate, getCheckin, checkins]
+  );
 
+  const missingAttend = rows.filter((r) => !r.ck.attended);
+  const missingHw = rows.filter((r) => !r.ck.homework_done);
+  const doneAll = rows.filter((r) => r.ck.attended && r.ck.homework_done);
   const monitorName = members.find((m) => m.role === 'monitor')?.name || '班长';
   const deputyName = members.find((m) => m.role === 'deputy')?.name || '副班长';
 
-  const missingAttend = radarRows.filter((r) => !r.ck.attended).map((r) => `@${r.member.name}`);
-  const missingHw = radarRows.filter((r) => !r.ck.homework_done).map((r) => `@${r.member.name}`);
-  const doneList = radarRows.filter((r) => r.ck.attended && r.ck.homework_done).map((r) => r.member.name);
+  const copyNudge = async () => {
+    const text = [
+      `【${SQUAD_INFO.className}】${selectedDate} 晚间进度 ⏰`,
+      `✅ 已完成出勤+作业：${doneAll.length}/${members.length} 人`,
+      missingAttend.length ? `📌 未出勤：${missingAttend.map((r) => `@${r.member.name}`).join(' ')}` : '🎉 全员已出勤',
+      missingHw.length
+        ? `📝 未交作业（${todayPlan?.homework || '今日作业'}）：${missingHw.map((r) => `@${r.member.name}`).join(' ')}\n先交一版保不断链，不扣分是底线。`
+        : '🏆 全员作业已交付',
+    ].join('\n');
+    await navigator.clipboard.writeText(text);
+    setCopiedId('nudge');
+    setTimeout(() => setCopiedId(''), 2200);
+  };
 
   const templates = [
     {
       id: 'morning',
-      title: '08:00 晨间唤醒任务卡',
-      tag: '每日必发',
+      title: '08:00 今日任务卡',
       body: [
-        `早安【${SQUAD_INFO.unit} · ${SQUAD_INFO.className}】各位战友！🔥`,
-        `今日日期：${selectedDate}${todayPlan ? `（${todayPlan.week_code} · ${todayPlan.weekday}）` : ''}`,
-        todayPlan
-          ? `1️⃣ 今日主题：${todayPlan.title}｜${todayPlan.topic}\n   内容重点：${todayPlan.detail}`
-          : '1️⃣ 今日主题：保持每日刻意练习节奏',
-        `2️⃣ 今日作业：${todayPlan?.homework || '特种兵日记'}（${todayPlan?.reviewer || '班长点评'}）`,
-        todayPlan?.is_big_class
-          ? '🚨 重点提醒：今天是【大课作业高压日】，漏交重扣 -10 分，冲优秀直接 +5 分，务必优先交付！'
-          : '3️⃣ 行动口令：先完成晨间出勤打卡，留出 40 分钟套模型输出！',
-        `我先打个样已打卡！${SQUAD_INFO.fullName}，今天全班继续稳拿满分！💪`,
+        `早安【${SQUAD_INFO.unit} · ${SQUAD_INFO.className}】🔥`,
+        `今日：${selectedDate}`,
+        todayPlan ? `主题：${todayPlan.title}｜${todayPlan.topic}` : '主题：保持每日刻意练习节奏',
+        `作业：${todayPlan?.homework || '特种兵日记'}`,
+        todayPlan?.is_big_class ? '🚨 今天是大课作业高压日，漏交 -10 分，优先交付。' : '口令：先出勤打卡，再留 40 分钟输出。',
       ].join('\n'),
     },
     {
       id: 'evening',
-      title: '19:30 截单扫雷催交（自动提取未交名单）',
-      tag: `待跟进 ${missingHw.length} 人`,
+      title: '19:30 催交播报',
       body: [
-        `【${SQUAD_INFO.className}】${selectedDate} 晚间进度播报 ⏰`,
-        `✅ 目前已有 ${doneList.length}/${members.length} 位战友双完成出勤+作业${doneList.length > 0 ? `（点赞 ${doneList.slice(0, 3).join('、')} 等战友超稳输出！）` : ''}。`,
-        missingAttend.length > 0 ? `📌 还未出勤打卡：${missingAttend.join(' ')}` : '🎉 全员出勤打卡已达成 100%！',
-        missingHw.length > 0
-          ? `📝 还未提交今日作业（${todayPlan?.homework || '特种兵日记'}）：${missingHw.join(' ')}\n抓紧最后时间，先用 10 分钟按模板交一版保不断链，守住不扣分底线，咱们一个都不掉队！🚀`
-          : `🏆 全员作业 100% 交付完毕，${SQUAD_INFO.className}太猛了！`,
+        `【${SQUAD_INFO.className}】${selectedDate} 晚间播报 ⏰`,
+        `✅ 双完成：${doneAll.length}/${members.length} 人`,
+        missingAttend.length ? `📌 未出勤：${missingAttend.map((r) => `@${r.member.name}`).join(' ')}` : '🎉 全员出勤',
+        missingHw.length ? `📝 未交作业：${missingHw.map((r) => `@${r.member.name}`).join(' ')}` : '🏆 全员已交',
       ].join('\n'),
     },
     {
       id: 'bigclass',
-      title: '大课日高压红线预警（防 -10 必发）',
-      tag: '大课日专属',
+      title: '大课红线提醒',
       body: [
-        `🚨【${SQUAD_INFO.className} · 大课作业终极提醒】各位战友注意！`,
-        `大课作业「${todayPlan?.topic || '月度核心大课作业'}」即将截单：`,
-        `• 漏交直接重扣 -10 分（相当于白拿一个周 PK 第一名！）`,
-        `• 结合真实案例认真精修交付，冲优秀大课作业直接 +5 分！`,
-        missingHw.length > 0
-          ? `目前还差这几位战友：${missingHw.join(' ')}，写的时候卡壳随时私聊我和副班长 ${deputyName}，我们陪你改完交上去！🔥`
-          : '目前全班已全部提交完毕，准备冲刺优秀大课作业！🔥',
+        `🚨【${SQUAD_INFO.className}·大课提醒】`,
+        `作业：${todayPlan?.topic || '大课作业'} 即将截单`,
+        missingHw.length ? `还差：${missingHw.map((r) => `@${r.member.name}`).join(' ')}` : '全班已提交',
+        `卡壳随时私聊我或 ${deputyName}。`,
       ].join('\n'),
     },
   ];
 
-  const handleCopy = async (id: string, text: string) => {
+  const copyTpl = async (id: string, text: string) => {
     await navigator.clipboard.writeText(text);
     setCopiedId(id);
     setTimeout(() => setCopiedId(''), 2200);
   };
 
+  const Toggle = ({ on, label, onClick }: { on: boolean; label: string; onClick: () => void }) => (
+    <button
+      onClick={onClick}
+      className="px-2 py-1 rounded-md border text-[10px] font-bold flex items-center gap-1 whitespace-nowrap"
+      style={{
+        background: on ? 'var(--plus-bg)' : 'var(--bg-surface)',
+        borderColor: on ? 'var(--plus)' : 'var(--border-subtle)',
+        color: on ? 'var(--plus)' : 'var(--text-muted)',
+      }}
+    >
+      {on ? <CheckSquare className="w-3 h-3" /> : <Square className="w-3 h-3" />}
+      {label}
+    </button>
+  );
+
   return (
-    <div className="space-y-5">
-      {/* Header Banner */}
-      <div className="card-luxury p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5">
-        <div className="min-w-0">
-          <div className="text-[11px] font-bold tracking-[0.18em] mb-1" style={{ color: 'var(--gold)' }}>
-            COMMAND CONSOLE · 双岗护航系统
-          </div>
-          <h2 className="text-lg sm:text-xl font-black flex items-center gap-2 flex-wrap font-skin-heading">
-            <ShieldCheck className="w-5 h-5 shrink-0" style={{ color: 'var(--gold)' }} />
-            <span>班长 &amp; 副班长督导面板</span>
-            <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-lg" style={{ background: 'var(--gold-bg)', color: 'var(--gold-hi)' }}>
-              {selectedDate}
-            </span>
-          </h2>
-          <p className="text-xs mt-1.5 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-            当前登录：{currentMember?.name}（{currentMember?.role_label}）·{' '}
-            {isCadre ? '已开启完整带班代勾与全班预警权限' : `当前为体验预览模式，班长 ${monitorName} 与副班长 ${deputyName} 可实时协同`}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-2 sm:flex gap-2.5 text-xs font-bold w-full sm:w-auto">
-          <div className="card-inset rounded-xl px-3.5 py-2 text-center">
-            <div className="text-lg font-black" style={{ color: 'var(--plus)' }}>
-              {members.length - missingAttend.length}/{members.length}
-            </div>
-            <div className="whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>今日已出勤</div>
-          </div>
-          <div className="card-inset rounded-xl px-3.5 py-2 text-center">
-            <div className="text-lg font-black" style={{ color: missingHw.length > 0 ? 'var(--minus)' : 'var(--plus)' }}>
-              {missingHw.length} 人
-            </div>
-            <div className="whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>待交作业</div>
-          </div>
-        </div>
-      </div>
-
-      {/* 11-Member Radar Matrix (Mobile Native Cards + Desktop Precision Table) */}
+    <div className="max-w-2xl mx-auto space-y-4">
+      {/* ① 今天谁没做 */}
       <div className="card-luxury p-4 sm:p-5">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 mb-4">
-          <h3 className="text-base font-extrabold">{members.length} 位战友每日作战雷达</h3>
-          <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-            班委支持一键代勾同步 · 点按钮即更新云端状态
-          </span>
-        </div>
-
-        {/* Mobile Card Stack (< md): Zero crushed columns! */}
-        <div className="md:hidden space-y-2.5">
-          {radarRows.map(({ member, ck, totalAttend, risk }) => (
-            <div key={member.id} className="card-inset rounded-xl p-3 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <MemberAvatar member={member} size="sm" />
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-sm font-extrabold truncate">{member.name}</span>
-                      <span
-                        className="text-[10px] font-bold px-1.5 py-0.5 rounded whitespace-nowrap shrink-0"
-                        style={{
-                          background: member.role !== 'member' ? 'var(--gold-bg)' : 'var(--bg-surface)',
-                          color: member.role !== 'member' ? 'var(--gold-hi)' : 'var(--text-muted)',
-                        }}
-                      >
-                        {member.role_label}
-                      </span>
-                    </div>
-                    <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                      今日专注 {ck.focus_minutes}m · 累计出勤 {totalAttend} 天
-                    </div>
-                  </div>
-                </div>
-                {risk ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold whitespace-nowrap shrink-0" style={{ background: 'var(--minus-bg)', color: 'var(--minus)' }}>
-                    <AlertTriangle className="w-3 h-3 shrink-0" /> 待跟进
-                  </span>
-                ) : (
-                  <span className="px-2 py-0.5 rounded-md text-[11px] font-bold whitespace-nowrap shrink-0" style={{ background: 'var(--plus-bg)', color: 'var(--plus)' }}>
-                    已稳态
-                  </span>
-                )}
-              </div>
-
-              <div className="grid grid-cols-3 gap-2">
-                <button
-                  onClick={() => upsertCheckin(member.id, selectedDate, { attended: !ck.attended })}
-                  className="py-2 px-2 rounded-lg border text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap"
-                  style={{
-                    background: ck.attended ? 'var(--plus-bg)' : 'var(--bg-surface)',
-                    borderColor: ck.attended ? 'var(--plus)' : 'var(--border-subtle)',
-                    color: ck.attended ? 'var(--plus)' : 'var(--text-secondary)',
-                  }}
-                >
-                  {ck.attended ? <CheckSquare className="w-3.5 h-3.5 shrink-0" /> : <Square className="w-3.5 h-3.5 shrink-0" />}
-                  出勤
-                </button>
-                <button
-                  onClick={() => upsertCheckin(member.id, selectedDate, { homework_done: !ck.homework_done })}
-                  className="py-2 px-2 rounded-lg border text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap"
-                  style={{
-                    background: ck.homework_done ? 'var(--gold-bg)' : 'var(--bg-surface)',
-                    borderColor: ck.homework_done ? 'var(--gold)' : 'var(--border-subtle)',
-                    color: ck.homework_done ? 'var(--gold-hi)' : 'var(--text-secondary)',
-                  }}
-                >
-                  {ck.homework_done ? <CheckSquare className="w-3.5 h-3.5 shrink-0" /> : <Square className="w-3.5 h-3.5 shrink-0" />}
-                  作业
-                </button>
-                <button
-                  onClick={() => upsertCheckin(member.id, selectedDate, { declaration_done: !ck.declaration_done })}
-                  className="py-2 px-2 rounded-lg border text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap"
-                  style={{
-                    background: ck.declaration_done ? 'var(--gold-bg)' : 'var(--bg-surface)',
-                    borderColor: ck.declaration_done ? 'var(--gold)' : 'var(--border-subtle)',
-                    color: ck.declaration_done ? 'var(--gold-hi)' : 'var(--text-secondary)',
-                  }}
-                >
-                  {ck.declaration_done ? <CheckSquare className="w-3.5 h-3.5 shrink-0" /> : <Square className="w-3.5 h-3.5 shrink-0" />}
-                  宣言
-                </button>
-              </div>
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <div className="min-w-0">
+            <div className="text-base font-black flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4" style={{ color: 'var(--gold)' }} />
+              班级 · {selectedDate}
             </div>
-          ))}
-        </div>
-
-        {/* Desktop Precision Table (>= md) */}
-        <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b text-left whitespace-nowrap" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
-                <th className="py-2 pr-3">战友</th>
-                <th className="py-2 px-2 text-center">今日出勤</th>
-                <th className="py-2 px-2 text-center">今日作业</th>
-                <th className="py-2 px-2 text-center">宣言晨读</th>
-                <th className="py-2 px-2 text-right">今日专注</th>
-                <th className="py-2 px-2 text-right">累计出勤</th>
-                <th className="py-2 pl-3 text-right">状态提醒</th>
-              </tr>
-            </thead>
-            <tbody>
-              {radarRows.map(({ member, ck, totalAttend, risk }) => (
-                <tr key={member.id} className="border-b whitespace-nowrap" style={{ borderColor: 'var(--border-subtle)' }}>
-                  <td className="py-2.5 pr-3 font-bold">
-                    <div className="flex items-center gap-2">
-                      <MemberAvatar member={member} size="xs" />
-                      <span>{member.name}</span>
-                      <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                        {member.role_label}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="py-2.5 px-2 text-center">
-                    <button
-                      onClick={() => upsertCheckin(member.id, selectedDate, { attended: !ck.attended })}
-                      className="inline-flex items-center justify-center"
-                    >
-                      {ck.attended ? (
-                        <CheckSquare className="w-4 h-4" style={{ color: 'var(--plus)' }} />
-                      ) : (
-                        <Square className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
-                      )}
-                    </button>
-                  </td>
-                  <td className="py-2.5 px-2 text-center">
-                    <button
-                      onClick={() => upsertCheckin(member.id, selectedDate, { homework_done: !ck.homework_done })}
-                      className="inline-flex items-center justify-center"
-                    >
-                      {ck.homework_done ? (
-                        <CheckSquare className="w-4 h-4" style={{ color: 'var(--gold-hi)' }} />
-                      ) : (
-                        <Square className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
-                      )}
-                    </button>
-                  </td>
-                  <td className="py-2.5 px-2 text-center">
-                    <button
-                      onClick={() => upsertCheckin(member.id, selectedDate, { declaration_done: !ck.declaration_done })}
-                      className="inline-flex items-center justify-center"
-                    >
-                      {ck.declaration_done ? (
-                        <CheckSquare className="w-4 h-4" style={{ color: 'var(--gold)' }} />
-                      ) : (
-                        <Square className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
-                      )}
-                    </button>
-                  </td>
-                  <td className="py-2.5 px-2 text-right font-semibold">{ck.focus_minutes}m</td>
-                  <td className="py-2.5 px-2 text-right font-bold">{totalAttend} 天</td>
-                  <td className="py-2.5 pl-3 text-right">
-                    {risk ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold" style={{ background: 'var(--minus-bg)', color: 'var(--minus)' }}>
-                        <AlertTriangle className="w-3 h-3" /> 待跟进
-                      </span>
-                    ) : (
-                      <span className="px-2 py-0.5 rounded-md font-bold" style={{ background: 'var(--plus-bg)', color: 'var(--plus)' }}>
-                        已稳态
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Per-Member Exclusive KEY Vault (Cadre Only) */}
-      <div className="card-luxury rounded-2xl p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2.5 mb-4">
-          <div>
-            <h3 className="text-base font-extrabold flex items-center gap-2">
-              <KeyRound className="w-4 h-4" style={{ color: 'var(--gold)' }} />
-              全班 {members.length} 人专属登录 KEY 密钥库（一人一密）
-            </h3>
-            <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-              每位战友独立 KEY，点「复制私发」直接一对一发微信；重置后旧 KEY 立即失效
-            </p>
+            <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
+              {currentMember?.name}（{currentMember?.role_label}）· 只列没做的
+            </div>
           </div>
-          {isCadre && (
-            <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
-              <button
-                onClick={() => setShowAllKeys((v) => !v)}
-                className="px-3 py-2 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 whitespace-nowrap"
-                style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface-3)' }}
-              >
-                {showAllKeys ? <EyeOff className="w-3.5 h-3.5 shrink-0" /> : <Eye className="w-3.5 h-3.5 shrink-0" />}
-                {showAllKeys ? '隐藏全部' : '显示全部'}
-              </button>
-              <button
-                onClick={handleCopyAllKeys}
-                className={`px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 whitespace-nowrap ${
-                  copiedId === 'all_keys' ? '' : 'btn-skin-primary'
-                }`}
-                style={
-                  copiedId === 'all_keys'
-                    ? { background: 'var(--plus-bg)', color: 'var(--plus)' }
-                    : undefined
-                }
-              >
-                {copiedId === 'all_keys' ? <Check className="w-3.5 h-3.5 shrink-0" /> : <Copy className="w-3.5 h-3.5 shrink-0" />}
-                {copiedId === 'all_keys' ? '已复制汇总' : '复制汇总表'}
-              </button>
-            </div>
-          )}
-        </div>
-
-        {!isCadre ? (
-          <div
-            className="rounded-xl p-5 text-center border text-xs flex flex-col items-center gap-2"
-            style={{ background: 'var(--bg-surface-3)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
+          <button
+            onClick={copyNudge}
+            className="px-3 py-2 rounded-xl text-[11px] font-extrabold border flex items-center gap-1 whitespace-nowrap shrink-0"
+            style={{ background: 'var(--gold-bg)', borderColor: 'var(--border-strong)', color: 'var(--gold-hi)' }}
           >
-            <Lock className="w-5 h-5" style={{ color: 'var(--gold)' }} />
-            <div className="font-bold" style={{ color: 'var(--text-secondary)' }}>
-              全班密钥库仅限班长（{monitorName}）与副班长（{deputyName}）查看与管理
+            {copiedId === 'nudge' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+            {copiedId === 'nudge' ? '已复制' : '复制催交'}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2">
+          <div className="rounded-xl px-2 py-2 text-center" style={{ background: 'var(--bg-surface-3)' }}>
+            <div className="text-xl font-black" style={{ color: missingAttend.length ? 'var(--minus)' : 'var(--plus)' }}>
+              {missingAttend.length}
             </div>
-            <div>如需查看或修改自己的专属 KEY，请点击左下角（手机端左上角）个人头像进入「战友个人资料」。</div>
+            <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>未出勤</div>
           </div>
-        ) : (
-          <>
-            {keyNotice && (
-              <div
-                className="mb-3 rounded-xl px-3.5 py-2 text-xs font-bold"
-                style={{ background: 'var(--gold-bg)', color: 'var(--gold-hi)' }}
-              >
-                {keyNotice}
+          <div className="rounded-xl px-2 py-2 text-center" style={{ background: 'var(--bg-surface-3)' }}>
+            <div className="text-xl font-black" style={{ color: missingHw.length ? 'var(--minus)' : 'var(--plus)' }}>
+              {missingHw.length}
+            </div>
+            <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>未交作业</div>
+          </div>
+          <div className="rounded-xl px-2 py-2 text-center" style={{ background: 'var(--bg-surface-3)' }}>
+            <div className="text-xl font-black" style={{ color: 'var(--plus)' }}>
+              {doneAll.length}
+            </div>
+            <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>全做完</div>
+          </div>
+        </div>
+
+        {(missingAttend.length > 0 || missingHw.length > 0) && (
+          <div className="mt-3 space-y-2">
+            {missingAttend.length > 0 && (
+              <div className="text-[11px] leading-relaxed">
+                <span className="font-bold" style={{ color: 'var(--minus)' }}>未出勤：</span>
+                <span style={{ color: 'var(--text-secondary)' }}>{missingAttend.map((r) => r.member.name).join(' · ')}</span>
               </div>
             )}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-              {members.map((m) => {
-                const k = memberKeys[m.id] || '';
-                const visible = showAllKeys || !!revealedIds[m.id];
-                return (
-                  <div
-                    key={m.id}
-                    className="card-inset rounded-xl p-3 flex flex-wrap items-center justify-between gap-2.5"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <MemberAvatar member={m} size="sm" />
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-extrabold truncate">{m.name}</span>
-                          <span
-                            className="text-[10px] font-bold px-1.5 py-0.5 rounded whitespace-nowrap shrink-0"
-                            style={{
-                              background: m.role !== 'member' ? 'var(--gold-bg)' : 'var(--bg-surface)',
-                              color: m.role !== 'member' ? 'var(--gold-hi)' : 'var(--text-muted)',
-                            }}
-                          >
-                            {m.role_label}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1.5 mt-1">
-                          <code
-                            className="text-xs font-mono font-bold tracking-[0.1em] px-2 py-0.5 rounded"
-                            style={{ background: 'var(--bg-surface)', color: 'var(--gold-hi)' }}
-                          >
-                            {loadingKeys && !k ? '读取中...' : visible ? k || '未分配' : `${SQUAD_INFO.keyPrefix}-••••••`}
-                          </code>
-                          <button
-                            type="button"
-                            onClick={() => setRevealedIds((prev) => ({ ...prev, [m.id]: !prev[m.id] }))}
-                            className="p-1 rounded opacity-70 hover:opacity-100"
-                            title={visible ? '隐藏 KEY' : '查看 KEY'}
-                            style={{ color: 'var(--text-muted)' }}
-                          >
-                            {visible ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 w-full sm:w-auto pt-1 sm:pt-0">
-                      <button
-                        type="button"
-                        disabled={!k}
-                        onClick={() => handleCopyMemberInvite(m.id, m.name)}
-                        className="flex-1 sm:flex-none px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold border flex items-center justify-center gap-1 whitespace-nowrap"
-                        style={{
-                          background: copiedId === `dm_${m.id}` ? 'var(--plus-bg)' : 'var(--gold-bg)',
-                          borderColor: copiedId === `dm_${m.id}` ? 'var(--plus)' : 'var(--border-strong)',
-                          color: copiedId === `dm_${m.id}` ? 'var(--plus)' : 'var(--gold-hi)',
-                        }}
-                      >
-                        {copiedId === `dm_${m.id}` ? <Check className="w-3 h-3 shrink-0" /> : <Copy className="w-3 h-3 shrink-0" />}
-                        {copiedId === `dm_${m.id}` ? '已复制' : '复制私发'}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!k}
-                        onClick={() => handleCopyMemberLink(m.id, m.name)}
-                        className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border flex items-center justify-center gap-1 whitespace-nowrap shrink-0"
-                        title="复制专属一键直登链接"
-                        style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}
-                      >
-                        {copiedId === `link_${m.id}` ? <Check className="w-3 h-3 shrink-0" style={{ color: 'var(--plus)' }} /> : <Link2 className="w-3 h-3 shrink-0" />}
-                        直登
-                      </button>
-                      <button
-                        type="button"
-                        disabled={resettingId === m.id}
-                        onClick={() => handleResetKey(m.id, m.name)}
-                        className="p-1.5 rounded-lg border shrink-0"
-                        title="重置为新的随机 KEY（旧 KEY 立即失效）"
-                        style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)', color: 'var(--text-muted)' }}
-                      >
-                        <RefreshCw className={`w-3.5 h-3.5 ${resettingId === m.id ? 'animate-spin' : ''}`} />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </>
+            {missingHw.length > 0 && (
+              <div className="text-[11px] leading-relaxed">
+                <span className="font-bold" style={{ color: 'var(--gold-hi)' }}>未交作业：</span>
+                <span style={{ color: 'var(--text-secondary)' }}>{missingHw.map((r) => r.member.name).join(' · ')}</span>
+              </div>
+            )}
+          </div>
+        )}
+        {(missingAttend.length === 0 && missingHw.length === 0) && (
+          <div className="mt-3 text-[11px] font-bold" style={{ color: 'var(--plus)' }}>
+            今天全班都做完了，可以收工。
+          </div>
         )}
       </div>
 
-      {/* 3 Smart Auto-Populated WeChat Group Broadcasts */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {templates.map((tpl) => (
-          <div key={tpl.id} className="card-luxury rounded-2xl p-4 flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between gap-2 mb-2.5">
-                <div className="text-sm font-extrabold flex items-center gap-1.5">
-                  <Megaphone className="w-4 h-4" style={{ color: 'var(--gold)' }} />
-                  {tpl.title}
+      {/* ② 全员明细（可收起） */}
+      <div className="card-luxury p-4 sm:p-5">
+        <button onClick={() => setShowRoster((v) => !v)} className="w-full flex items-center justify-between">
+          <span className="text-sm font-extrabold">全班 {members.length} 人明细 / 代勾</span>
+          <ChevronDown className={`w-4 h-4 transition-transform ${showRoster ? 'rotate-180' : ''}`} style={{ color: 'var(--text-muted)' }} />
+        </button>
+
+        {showRoster && (
+          <div className="mt-3 space-y-1.5">
+            {rows.map(({ member, ck, totalAttend }) => {
+              const risk = !ck.attended || !ck.homework_done;
+              return (
+                <div
+                  key={member.id}
+                  className="rounded-xl px-2.5 py-1.5 flex items-center gap-2"
+                  style={{ background: 'var(--bg-surface-3)' }}
+                >
+                  <MemberAvatar member={member} size="xs" />
+                  <div className="min-w-0 flex-1 flex items-center gap-1.5">
+                    <span className="text-[13px] font-bold truncate">{member.name}</span>
+                    {risk && <AlertTriangle className="w-3 h-3 shrink-0" style={{ color: 'var(--minus)' }} />}
+                    <span className="text-[10px] shrink-0" style={{ color: 'var(--text-muted)' }}>
+                      {ck.focus_minutes}m / {totalAttend}天
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <Toggle on={ck.attended} label="勤" onClick={() => upsertCheckin(member.id, selectedDate, { attended: !ck.attended })} />
+                    <Toggle on={ck.homework_done} label="业" onClick={() => upsertCheckin(member.id, selectedDate, { homework_done: !ck.homework_done })} />
+                    <Toggle on={ck.declaration_done} label="言" onClick={() => upsertCheckin(member.id, selectedDate, { declaration_done: !ck.declaration_done })} />
+                  </div>
                 </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0" style={{ background: 'var(--gold-bg)', color: 'var(--gold-hi)' }}>
-                  {tpl.tag}
-                </span>
-              </div>
-              <pre
-                className="text-xs leading-relaxed whitespace-pre-wrap rounded-xl p-3 mb-3 border font-sans"
-                style={{ background: 'var(--bg-surface-3)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
-              >
-                {tpl.body}
-              </pre>
-            </div>
-            <button
-              onClick={() => handleCopy(tpl.id, tpl.body)}
-              className="w-full py-2.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 border"
-              style={{
-                background: copiedId === tpl.id ? 'var(--plus-bg)' : 'var(--gold-bg)',
-                borderColor: copiedId === tpl.id ? 'var(--plus)' : 'var(--border-strong)',
-                color: copiedId === tpl.id ? 'var(--plus)' : 'var(--gold-hi)',
-              }}
-            >
-              {copiedId === tpl.id ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              {copiedId === tpl.id ? '已复制，直接发微信群！' : '一键复制发群话术'}
-            </button>
+              );
+            })}
           </div>
-        ))}
+        )}
+      </div>
+
+      {/* ③ 密钥库（收起） */}
+      <div className="card-luxury p-4 sm:p-5">
+        <button onClick={() => setShowKeys((v) => !v)} className="w-full flex items-center justify-between">
+          <span className="text-sm font-extrabold flex items-center gap-1.5">
+            <KeyRound className="w-4 h-4" style={{ color: 'var(--gold)' }} />
+            登录 KEY 库（一人一密）
+          </span>
+          <ChevronDown className={`w-4 h-4 transition-transform ${showKeys ? 'rotate-180' : ''}`} style={{ color: 'var(--text-muted)' }} />
+        </button>
+
+        {showKeys && (
+          <div className="mt-3 space-y-2">
+            {!isCadre ? (
+              <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                仅班长（{monitorName}）与副班长（{deputyName}）可查看，自己的 KEY 在个人资料里改。
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setShowAllKeys((v) => !v)}
+                    className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border flex items-center gap-1"
+                    style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface-3)' }}
+                  >
+                    {showAllKeys ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    {showAllKeys ? '隐藏' : '显示全部'}
+                  </button>
+                  <button
+                    onClick={copyAllKeys}
+                    className="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold border flex items-center gap-1"
+                    style={{ background: 'var(--gold-bg)', borderColor: 'var(--border-strong)', color: 'var(--gold-hi)' }}
+                  >
+                    {copiedId === 'all_keys' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedId === 'all_keys' ? '已复制' : '复制 KEY 表'}
+                  </button>
+                </div>
+                {keyNotice && (
+                  <div className="rounded-lg px-2.5 py-1.5 text-[11px] font-bold" style={{ background: 'var(--gold-bg)', color: 'var(--gold-hi)' }}>
+                    {keyNotice}
+                  </div>
+                )}
+                {members.map((m) => {
+                  const k = memberKeys[m.id] || '';
+                  const visible = showAllKeys || !!revealedIds[m.id];
+                  return (
+                    <div key={m.id} className="rounded-xl px-2.5 py-2 flex items-center gap-2" style={{ background: 'var(--bg-surface-3)' }}>
+                      <MemberAvatar member={m} size="xs" />
+                      <span className="text-[13px] font-bold truncate w-16 shrink-0">{m.name}</span>
+                      <code className="text-[11px] font-mono font-bold flex-1 min-w-0 truncate" style={{ color: 'var(--gold-hi)' }}>
+                        {loadingKeys && !k ? '读取中...' : visible ? k || '未分配' : `${SQUAD_INFO.keyPrefix}-••••`}
+                      </code>
+                      <button onClick={() => setRevealedIds((p) => ({ ...p, [m.id]: !p[m.id] }))} className="p-1 shrink-0" style={{ color: 'var(--text-muted)' }}>
+                        {visible ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                      </button>
+                      <button
+                        disabled={!k}
+                        onClick={() => copyMemberInvite(m.id, m.name)}
+                        className="p-1 shrink-0"
+                        title="复制私发话术"
+                        style={{ color: copiedId === `dm_${m.id}` ? 'var(--plus)' : 'var(--gold)' }}
+                      >
+                        {copiedId === `dm_${m.id}` ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                      </button>
+                      <button disabled={!k} onClick={() => copyMemberLink(m.id)} className="p-1 shrink-0" title="复制直登链接" style={{ color: 'var(--text-muted)' }}>
+                        {copiedId === `link_${m.id}` ? <Check className="w-3.5 h-3.5" style={{ color: 'var(--plus)' }} /> : <Link2 className="w-3.5 h-3.5" />}
+                      </button>
+                      <button disabled={resettingId === m.id} onClick={() => resetKey(m.id, m.name)} className="p-1 shrink-0" title="重置 KEY" style={{ color: 'var(--text-muted)' }}>
+                        <RefreshCw className={`w-3.5 h-3.5 ${resettingId === m.id ? 'animate-spin' : ''}`} />
+                      </button>
+                    </div>
+                  );
+                })}
+              </>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* ④ 发群话术（收起） */}
+      <div className="card-luxury p-4 sm:p-5">
+        <button onClick={() => setShowScripts((v) => !v)} className="w-full flex items-center justify-between">
+          <span className="text-sm font-extrabold flex items-center gap-1.5">
+            <Megaphone className="w-4 h-4" style={{ color: 'var(--gold)' }} />
+            发群话术（自动填好名单）
+          </span>
+          <ChevronDown className={`w-4 h-4 transition-transform ${showScripts ? 'rotate-180' : ''}`} style={{ color: 'var(--text-muted)' }} />
+        </button>
+
+        {showScripts && (
+          <div className="mt-3 space-y-2.5">
+            {templates.map((tpl) => (
+              <div key={tpl.id} className="rounded-xl p-3 border" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface-3)' }}>
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[11px] font-extrabold">{tpl.title}</span>
+                  <button
+                    onClick={() => copyTpl(tpl.id, tpl.body)}
+                    className="text-[11px] font-bold flex items-center gap-1"
+                    style={{ color: copiedId === tpl.id ? 'var(--plus)' : 'var(--gold-hi)' }}
+                  >
+                    {copiedId === tpl.id ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                    {copiedId === tpl.id ? '已复制' : '复制'}
+                  </button>
+                </div>
+                <pre className="text-[11px] leading-relaxed whitespace-pre-wrap font-sans m-0" style={{ color: 'var(--text-secondary)' }}>
+                  {tpl.body}
+                </pre>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
