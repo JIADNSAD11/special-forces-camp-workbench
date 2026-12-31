@@ -117,6 +117,8 @@ export interface SquadReflection {
 
 export type AppTab =
   | 'today'
+  | 'checkin'
+  | 'more'
   | 'calendar'
   | 'pomodoro'
   | 'declaration'
