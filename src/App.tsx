@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import {
-  BarChart3,
-  BookMarked,
+  ArrowLeft,
+  BookOpenCheck,
   CalendarDays,
   Cloud,
   CloudOff,
   Compass,
   Download,
+  LayoutGrid,
   LogOut,
-  MessageSquareHeart,
   Palette,
   Shield,
   Timer,
@@ -25,6 +25,8 @@ import { ThemeStudioModal } from './components/ThemeStudioModal';
 import { InstallAppModal, type BeforeInstallPromptEvent } from './components/InstallAppModal';
 import { MemberAvatar } from './components/MemberAvatar';
 import { TodayView } from './views/TodayView';
+import { CheckinView } from './views/CheckinView';
+import { MoreView } from './views/MoreView';
 import { CalendarView } from './views/CalendarView';
 import { PomodoroView } from './views/PomodoroView';
 import { DeclarationView } from './views/DeclarationView';
@@ -33,15 +35,20 @@ import { StatsView } from './views/StatsView';
 import { MonitorView } from './views/MonitorView';
 import type { AppTab } from './types';
 
-const NAV_ITEMS: Array<{ id: AppTab; label: string; short: string; icon: React.ComponentType<{ className?: string }> }> = [
+type NavItem = { id: AppTab; label: string; short: string; icon: React.ComponentType<{ className?: string }> };
+
+/** 主导航只放「今天要干的」：今日 / 专注 / 打卡 / 更多（班委多一个 班级） */
+const PRIMARY_NAV: NavItem[] = [
   { id: 'today', label: '今日作战台', short: '今日', icon: Compass },
-  { id: 'calendar', label: '2027 月历', short: '月历', icon: CalendarDays },
-  { id: 'pomodoro', label: '番茄钟', short: '番茄', icon: Timer },
-  { id: 'declaration', label: '特种兵宣言', short: '宣言', icon: BookMarked },
-  { id: 'reflections', label: '感想与卡点', short: '卡点', icon: MessageSquareHeart },
-  { id: 'stats', label: '战绩与韧性', short: '战绩', icon: BarChart3 },
-  { id: 'monitor', label: '班长督导', short: '督导', icon: Shield },
+  { id: 'pomodoro', label: '专注番茄钟', short: '专注', icon: Timer },
+  { id: 'checkin', label: '今日打卡', short: '打卡', icon: BookOpenCheck },
+  { id: 'more', label: '更多（月历/宣言/卡点/战绩）', short: '更多', icon: LayoutGrid },
 ];
+
+/** 「更多」里收着的复盘类页面 */
+const MORE_TABS: AppTab[] = ['calendar', 'declaration', 'reflections', 'stats'];
+
+const CADRE_NAV: NavItem = { id: 'monitor', label: '班级督导', short: '班级', icon: Shield };
 
 const Shell: React.FC = () => {
   const {
@@ -87,7 +94,11 @@ const Shell: React.FC = () => {
     };
   }, []);
 
+  const isCadre = currentMember?.role === 'monitor' || currentMember?.role === 'deputy';
+  const navItems: NavItem[] = isCadre ? [...PRIMARY_NAV, CADRE_NAV] : PRIMARY_NAV;
   const openBlockersCount = reflections.filter((r) => r.category === 'blocker' && r.status === 'open').length;
+  // 打开就落在「今日」，不从历史记录恢复
+  const navActive = (id: AppTab) => (id === 'more' ? activeTab === 'more' || MORE_TABS.includes(activeTab) : activeTab === id);
   const activeSkinSpec = SKIN_MAP[skin];
   const layout = activeSkinSpec.layout; // 'rail' | 'topnav' | 'sidebar'
 
@@ -117,9 +128,9 @@ const Shell: React.FC = () => {
               <img src={SQUAD_INFO.logoPath} alt={SQUAD_INFO.className} className="w-10 h-10 object-contain" />
             </button>
             <nav className="flex flex-col items-center gap-1.5 w-full">
-              {NAV_ITEMS.map((item) => {
+              {navItems.map((item) => {
                 const Icon = item.icon;
-                const active = activeTab === item.id;
+                const active = navActive(item.id);
                 return (
                   <button
                     key={item.id}
@@ -134,12 +145,6 @@ const Shell: React.FC = () => {
                   >
                     <Icon className="w-4 h-4" />
                     <span>{item.short}</span>
-                    {item.id === 'reflections' && openBlockersCount > 0 && (
-                      <span
-                        className="absolute top-1 right-2 w-2 h-2 rounded-full"
-                        style={{ background: 'var(--minus)' }}
-                      />
-                    )}
                   </button>
                 );
               })}
@@ -206,9 +211,9 @@ const Shell: React.FC = () => {
             </div>
 
             <nav className="space-y-1.5">
-              {NAV_ITEMS.map((item) => {
+              {navItems.map((item) => {
                 const Icon = item.icon;
-                const active = activeTab === item.id;
+                const active = navActive(item.id);
                 return (
                   <button
                     key={item.id}
@@ -222,14 +227,6 @@ const Shell: React.FC = () => {
                   >
                     <Icon className="w-4 h-4 shrink-0" />
                     <span className="flex-1 text-left">{item.label}</span>
-                    {item.id === 'reflections' && openBlockersCount > 0 && (
-                      <span
-                        className="text-[10px] font-black px-1.5 py-0.5 rounded-full"
-                        style={{ background: 'var(--minus-bg)', color: 'var(--minus)' }}
-                      >
-                        {openBlockersCount}
-                      </span>
-                    )}
                   </button>
                 );
               })}
@@ -326,9 +323,9 @@ const Shell: React.FC = () => {
               className="flex items-center gap-1 p-1 rounded-2xl border"
               style={{ background: 'var(--bg-surface-3)', borderColor: 'var(--border-subtle)' }}
             >
-              {NAV_ITEMS.map((item) => {
+              {navItems.map((item) => {
                 const Icon = item.icon;
-                const active = activeTab === item.id;
+                const active = navActive(item.id);
                 return (
                   <button
                     key={item.id}
@@ -340,17 +337,6 @@ const Shell: React.FC = () => {
                   >
                     <Icon className="w-3.5 h-3.5 shrink-0" />
                     <span>{item.short}</span>
-                    {item.id === 'reflections' && openBlockersCount > 0 && (
-                      <span
-                        className="text-[9px] font-black px-1.5 py-0.2 rounded-full"
-                        style={{
-                          background: active ? 'rgba(0,0,0,0.22)' : 'var(--minus-bg)',
-                          color: active ? 'inherit' : 'var(--minus)',
-                        }}
-                      >
-                        {openBlockersCount}
-                      </span>
-                    )}
                   </button>
                 );
               })}
@@ -482,32 +468,44 @@ const Shell: React.FC = () => {
         }`}
       >
         <div className="max-w-7xl mx-auto p-3.5 sm:p-6 lg:p-8">
+          {MORE_TABS.includes(activeTab) && (
+            <button
+              onClick={() => setActiveTab('more')}
+              className="mb-3 text-xs font-bold flex items-center gap-1"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              <ArrowLeft className="w-3.5 h-3.5" /> 返回更多
+            </button>
+          )}
           {activeTab === 'today' && <TodayView />}
+          {activeTab === 'checkin' && <CheckinView />}
+          {activeTab === 'more' && <MoreView />}
           {activeTab === 'calendar' && <CalendarView />}
           {activeTab === 'pomodoro' && <PomodoroView />}
           {activeTab === 'declaration' && <DeclarationView />}
           {activeTab === 'reflections' && <ReflectionsView />}
           {activeTab === 'stats' && <StatsView />}
-          {activeTab === 'monitor' && <MonitorView />}
+          {activeTab === 'monitor' && isCadre && <MonitorView />}
         </div>
       </main>
 
       {/* ===================== MOBILE BOTTOM TAB BAR ===================== */}
       <nav
-        className={`lg:hidden fixed z-30 grid grid-cols-7 backdrop-blur-md ${
+        className={`lg:hidden grid fixed z-30 backdrop-blur-md ${
           skin === 'bento'
             ? 'bottom-3 inset-x-3 rounded-2xl px-1.5 py-2 shadow-xl border'
             : 'bottom-0 inset-x-0 border-t px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]'
         }`}
-        style={
-          skin === 'bento'
+        style={{
+          ...(skin === 'bento'
             ? { background: '#112A22', borderColor: 'rgba(229,180,74,0.28)' }
-            : { background: 'var(--bg-glass)', borderColor: 'var(--border-subtle)' }
-        }
+            : { background: 'var(--bg-glass)', borderColor: 'var(--border-subtle)' }),
+          gridTemplateColumns: `repeat(${navItems.length}, minmax(0, 1fr))`,
+        }}
       >
-        {NAV_ITEMS.map((item) => {
+        {navItems.map((item) => {
           const Icon = item.icon;
-          const active = activeTab === item.id;
+          const active = navActive(item.id);
           const bentoColor = active ? '#F5DA95' : 'rgba(255,255,255,0.58)';
           return (
             <button
@@ -520,8 +518,8 @@ const Shell: React.FC = () => {
             >
               <Icon className="w-4 h-4 mb-0.5" />
               <span>{item.short}</span>
-              {item.id === 'reflections' && openBlockersCount > 0 && (
-                <span className="absolute top-0.5 right-2 w-2 h-2 rounded-full" style={{ background: 'var(--minus)' }} />
+              {item.id === 'more' && openBlockersCount > 0 && (
+                <span className="absolute top-0.5 right-2 w-1.5 h-1.5 rounded-full" style={{ background: 'var(--minus)', opacity: 0.6 }} />
               )}
             </button>
           );
