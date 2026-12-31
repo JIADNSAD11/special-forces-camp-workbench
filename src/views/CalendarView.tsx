@@ -66,6 +66,8 @@ export const CalendarView: React.FC = () => {
   const [importOpen, setImportOpen] = useState(false);
   const [importTab, setImportTab] = useState<'single' | 'bulk'>('single');
   const [bulkJson, setBulkJson] = useState(SAMPLE_FEB_JSON);
+  const [bulkText, setBulkText] = useState('');
+  const [bulkMode, setBulkMode] = useState<'text' | 'json'>('text');
   const [importMsg, setImportMsg] = useState('');
 
   // Single day editor form
@@ -159,6 +161,70 @@ export const CalendarView: React.FC = () => {
     await upsertScheduleDay({ ...formDay, month_key: formDay.month_key || activeMonth });
     setImportMsg(`已保存 ${formDay.date_key} 日程并同步！`);
     setActiveMonth(formDay.month_key || activeMonth);
+  };
+
+
+  const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+
+  const handleTextImport = async () => {
+    const raw = bulkText.trim();
+    if (!raw) {
+      setImportMsg('先把课表粘进来，一行一天');
+      return;
+    }
+    const lines = raw.split('\n').map((l) => l.trim()).filter(Boolean);
+    const days: ScheduleDay[] = [];
+    const bad: number[] = [];
+
+    lines.forEach((line, idx) => {
+      // 分隔符支持 | ，tab，多个空格
+      const parts = line.split(/\s*[|｜\t]\s*/).map((x) => x.trim()).filter((x) => x !== '');
+      if (parts.length < 2) {
+        bad.push(idx + 1);
+        return;
+      }
+      const dateKey = (parts[0].match(/\d{4}-\d{2}-\d{2}/) || [])[0];
+      if (!dateKey) {
+        bad.push(idx + 1);
+        return;
+      }
+      const rest = parts.slice(1);
+      let type: ScheduleType = '阅读';
+      if (ALL_TYPES.includes(rest[0] as ScheduleType)) {
+        type = rest.shift() as ScheduleType;
+      }
+      const title = rest[0] || '今日课程';
+      const topic = rest[1] || title;
+      const timeRange = rest[2] || '';
+      const homework = rest[3] || '特种兵日记';
+      const reviewer = rest[4] || '教官点评';
+      const dt = new Date(`${dateKey}T00:00:00`);
+      const monthKey = dateKey.slice(0, 7);
+      const dayOfMonth = Number(dateKey.slice(8, 10));
+      days.push({
+        date_key: dateKey,
+        month_key: monthKey,
+        week_code: `W${String(Math.ceil(dayOfMonth / 7)).padStart(2, '0')}`,
+        weekday: WEEKDAYS[dt.getDay()],
+        type,
+        title,
+        topic,
+        detail: topic,
+        time_range: timeRange,
+        homework,
+        reviewer,
+        special_tag: '',
+        is_big_class: /大课|红线/.test(`${title}${topic}`),
+      });
+    });
+
+    if (!days.length) {
+      setImportMsg('没认出日期，格式：2027-01-04 | 直播 | 主讲直播课 | 刻意练习 | 20:00-22:00 | 特种兵日记');
+      return;
+    }
+    await bulkUpsertSchedule(days);
+    setActiveMonth(days[0].month_key);
+    setImportMsg(`已导入 ${days.length} 天课表${bad.length ? `（第 ${bad.join('、')} 行没认出，已跳过）` : ''}，全班同步完成`);
   };
 
   const handleBulkImport = async () => {
@@ -332,12 +398,18 @@ export const CalendarView: React.FC = () => {
         </div>
       </div>
 
+      {importMsg && (
+        <div className="rounded-xl px-3 py-2 text-xs font-bold" style={{ background: 'var(--gold-bg)', color: 'var(--gold-hi)' }}>
+          {importMsg}
+        </div>
+      )}
+
       {/* Calendar Weekly Rows */}
       {monthDays.length === 0 ? (
         <div className="card-luxury rounded-2xl p-10 text-center">
           <p className="text-base font-bold mb-2">{currentPlan.title}日程暂未导入</p>
           <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>
-            下个月官方发出新日程后，点击下方按钮即可通过 JSON 批量导入或逐日录入，全班云端秒级更新。
+            官方发出新课表后，点下方按钮把课表一行一天贴进去就行，全班云端秒级更新。
           </p>
           <button
             onClick={() => {
@@ -347,7 +419,7 @@ export const CalendarView: React.FC = () => {
             className="px-4 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5"
             style={{ background: 'linear-gradient(135deg, #F0CE7D, #C69332)', color: '#0D1410' }}
           >
-            <FileUp className="w-4 h-4" /> 一键批量导入该月日程
+            <FileUp className="w-4 h-4" /> 批量导入课表
           </button>
         </div>
       ) : (
@@ -552,7 +624,7 @@ export const CalendarView: React.FC = () => {
                   color: importTab === 'bulk' ? 'var(--gold-hi)' : 'var(--text-secondary)',
                 }}
               >
-                整月 JSON 批量导入（推荐）
+                批量导入课表（推荐）
               </button>
             </div>
 
@@ -686,23 +758,77 @@ export const CalendarView: React.FC = () => {
               </div>
             ) : (
               <div className="space-y-3">
-                <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                  下个月官方发布新日程表图时，直接把图发给 AI 转成下方 JSON 格式粘贴进来，点击一键导入即可整月更新并云端推送给全班 10 人：
-                </p>
-                <textarea
-                  rows={12}
-                  value={bulkJson}
-                  onChange={(e) => setBulkJson(e.target.value)}
-                  className="w-full rounded-xl p-3 font-mono text-xs border outline-none"
-                  style={{ background: 'var(--bg-surface-3)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-                />
-                <button
-                  onClick={handleBulkImport}
-                  className="px-5 py-2.5 rounded-xl font-extrabold text-xs"
-                  style={{ background: 'linear-gradient(135deg, #F0CE7D, #C69332)', color: '#0D1410' }}
-                >
-                  一键批量导入并同步全班
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setBulkMode('text')}
+                    className="px-3 py-1.5 rounded-lg text-xs font-bold border"
+                    style={{
+                      background: bulkMode === 'text' ? 'var(--gold-bg)' : 'var(--bg-surface-3)',
+                      borderColor: bulkMode === 'text' ? 'var(--gold)' : 'var(--border-subtle)',
+                      color: bulkMode === 'text' ? 'var(--gold-hi)' : 'var(--text-secondary)',
+                    }}
+                  >
+                    一行一天（推荐）
+                  </button>
+                  <button
+                    onClick={() => setBulkMode('json')}
+                    className="px-3 py-1.5 rounded-lg text-xs font-bold border"
+                    style={{
+                      background: bulkMode === 'json' ? 'var(--gold-bg)' : 'var(--bg-surface-3)',
+                      borderColor: bulkMode === 'json' ? 'var(--gold)' : 'var(--border-subtle)',
+                      color: bulkMode === 'json' ? 'var(--gold-hi)' : 'var(--text-secondary)',
+                    }}
+                  >
+                    JSON（高级）
+                  </button>
+                </div>
+
+                {bulkMode === 'text' ? (
+                  <>
+                    <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                      一行一天，用 <b>|</b> 隔开：日期 | 类型 | 标题 | 主题 | 时间 | 作业（后三项可空）
+                      <br />
+                      类型可写：阅读 / 直播 / 写作 / 表达 / 模型 / 录制 / 假期 / 休整，不写默认「阅读」
+                      <br />
+                      例：<code>2027-01-11 | 直播 | 主讲直播课 | 第二模块 | 20:00-22:00 | 特种兵日记</code>
+                    </p>
+                    <textarea
+                      rows={10}
+                      value={bulkText}
+                      onChange={(e) => setBulkText(e.target.value)}
+                      placeholder={'2027-01-11 | 直播 | 主讲直播课 | 第二模块 | 20:00-22:00 | 特种兵日记\n2027-01-12 | 阅读 | 把书读薄 | 《原子习惯》 | 20:00-21:00 | 读书笔记'}
+                      className="w-full rounded-xl p-3 font-mono text-xs border outline-none"
+                      style={{ background: 'var(--bg-surface-3)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                    />
+                    <button
+                      onClick={handleTextImport}
+                      className="px-5 py-2.5 rounded-xl font-extrabold text-xs"
+                      style={{ background: 'linear-gradient(135deg, #F0CE7D, #C69332)', color: '#0D1410' }}
+                    >
+                      导入这些天并同步全班
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                      需要同时改月度目标时用这个：把图发给 AI 转成 JSON 粘进来，一键整月更新。
+                    </p>
+                    <textarea
+                      rows={12}
+                      value={bulkJson}
+                      onChange={(e) => setBulkJson(e.target.value)}
+                      className="w-full rounded-xl p-3 font-mono text-xs border outline-none"
+                      style={{ background: 'var(--bg-surface-3)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                    />
+                    <button
+                      onClick={handleBulkImport}
+                      className="px-5 py-2.5 rounded-xl font-extrabold text-xs"
+                      style={{ background: 'linear-gradient(135deg, #F0CE7D, #C69332)', color: '#0D1410' }}
+                    >
+                      一键批量导入并同步全班
+                    </button>
+                  </>
+                )}
               </div>
             )}
 
